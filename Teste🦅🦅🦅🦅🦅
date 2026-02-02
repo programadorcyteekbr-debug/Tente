@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GATO-NET/PRO — Painel Técnico ISP</title>
+  <meta name="description" content="Painel técnico e modo cliente para ISP — diagnóstico, alcance Wi‑Fi, dispositivos e planos.">
+
+  <style>
+    :root{
+      --bg:#050b14;
+      --panel:#001e32;
+      --accent:#00eaff;
+      --accent-strong:#003cff;
+      --good:#00ff9c;
+      --warn:#ffc107;
+      --bad:#ff5252;
+      --card-radius:14px;
+      --gap:12px;
+      --max-width:860px;
+      --text:#e6ffff;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Inter,system-ui,Arial,Helvetica,sans-serif;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.4;
+      padding:20px;
+      display:flex;
+      justify-content:center;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:var(--max-width);
+    }
+
+    header.appbar{
+      background:linear-gradient(90deg,var(--accent-strong),var(--accent));
+      padding:18px;
+      text-align:center;
+      font-size:20px;
+      color:#000;
+      font-weight:700;
+      border-radius:12px;
+      margin-bottom:18px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:18px;
+    }
+
+    @media (max-width:880px){ .grid{ grid-template-columns:1fr } }
+
+    .column{
+      display:flex;
+      flex-direction:column;
+      gap:var(--gap);
+    }
+
+    .card{
+      background:rgba(0,30,50,.95);
+      border:1px solid var(--accent);
+      border-radius:var(--card-radius);
+      padding:14px;
+      box-shadow:0 4px 20px rgba(0,0,0,.6);
+    }
+
+    .controls{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    button.main{
+      appearance:none;
+      -webkit-appearance:none;
+      width:100%;
+      padding:12px;
+      background:var(--accent);
+      border:none;
+      color:#000;
+      font-size:16px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:700;
+      text-align:left;
+    }
+    button.main:focus{ outline:3px solid rgba(0,234,255,.18) }
+
+    .card-title{
+      font-weight:700;
+      color:var(--accent);
+      margin-bottom:8px;
+    }
+
+    .card-content{
+      display:none;
+      margin-top:8px;
+      line-height:1.6;
+    }
+
+    .card-content.show{ display:block }
+
+    .status-good{ color:var(--good) }
+    .status-warn{ color:var(--warn) }
+    .status-bad{ color:var(--bad) }
+
+    .action{
+      margin-top:8px;
+      padding:8px 10px;
+      border:none;
+      border-radius:8px;
+      background:var(--bad);
+      color:#fff;
+      cursor:pointer;
+    }
+
+    .plans .plan{
+      border:1px solid var(--accent);
+      border-radius:12px;
+      padding:12px;
+      background:linear-gradient(0deg, rgba(0,30,50,.6), rgba(0,30,50,.4));
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      box-shadow:0 0 12px #00eaff22;
+    }
+
+    .plan h3{ margin:0; color:var(--accent) }
+    .price{ font-size:18px; font-weight:800; color:#fff }
+    .desc{ opacity:.9 }
+
+    .footer{
+      text-align:center;
+      margin-top:18px;
+      font-size:13px;
+      opacity:.9;
+    }
+
+    a.router-link{
+      display:inline-block;
+      margin-top:8px;
+      color:#000;
+      background:var(--accent);
+      padding:8px 10px;
+      border-radius:8px;
+      text-decoration:none;
+      font-weight:700;
+    }
+
+    /* small utilities */
+    .muted{ opacity:.85; font-size:14px }
+    .device-row{ display:flex; gap:10px; align-items:center; justify-content:space-between }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-label="Painel Técnico GATO-NET/PRO">
+    <header class="appbar">💻 GATO-NET/PRO — Painel Técnico ISP</header>
+
+    <div class="grid">
+
+      <!-- Left column: Controls + Cards -->
+      <div class="column">
+
+        <div class="card">
+          <div class="card-title">Assistente e Diagnóstico</div>
+
+          <div class="controls" role="list">
+            <button class="main" data-toggle="ia" aria-expanded="false" aria-controls="ia">🤖 IA Assistente</button>
+            <div id="ia" class="card-content" role="region" aria-live="polite"></div>
+
+            <button class="main" data-toggle="diag" aria-expanded="false" aria-controls="diag">🛠 Diagnóstico</button>
+            <div id="diag" class="card-content" role="region"></div>
+
+            <button class="main" data-toggle="wifi" aria-expanded="false" aria-controls="wifi">📡 Alcance Wi‑Fi</button>
+            <div id="wifi" class="card-content" role="region"></div>
+
+            <button class="main" data-toggle="devices" aria-expanded="false" aria-controls="devices">📱 Dispositivos</button>
+            <div id="devices" class="card-content" role="region"></div>
+
+            <button class="main" data-toggle="ports" aria-expanded="false" aria-controls="ports">🌐 Portas</button>
+            <div id="ports" class="card-content" role="region"></div>
+
+            <div class="muted">Atenção: Ao abrir o painel do roteador, certifique-se de que está na rede local.</div>
+            <a href="http://192.168.0.1" class="router-link" target="_blank" rel="noopener noreferrer">🔐 Abrir Painel do Roteador</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Operações</div>
+          <div class="muted">Ações rápidas para administradores</div>
+          <div style="margin-top:8px">
+            <button class="action" id="refresh-data">Atualizar Diagnóstico</button>
+            <button class="action" id="secure-telnet" style="background:#ff9800;margin-left:8px">Desativar TELNET</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right column: Customer Mode / Plans -->
+      <aside class="column" aria-label="Modo Cliente">
+        <div class="card plans" aria-labelledby="cliente-title">
+          <h2 id="cliente-title" style="margin:0 0 8px; color:var(--accent)">😊 MODO CLIENTE FELIZ</h2>
+
+          <div class="plan">
+            <h3>📦 Plano Médio</h3>
+            <div class="price">💰 R$ 50,00 / mês</div>
+            <div class="desc">⚡ Ideal para redes sociais, vídeos e uso diário</div>
+            <button class="main plan-select" data-plan="Plano Médio">Escolher Plano</button>
+          </div>
+
+          <div class="plan" style="margin-top:10px">
+            <h3>🚀 Plano Alta Velocidade</h3>
+            <div class="price">💰 R$ 70,00 / mês</div>
+            <div class="desc">⚡ Streaming, jogos online e múltiplos dispositivos</div>
+            <button class="main plan-select" data-plan="Alta Velocidade">Escolher Plano</button>
+          </div>
+
+          <div class="plan" style="margin-top:10px">
+            <h3>🔥 Plano Super Alta Velocidade</h3>
+            <div class="price">💰 R$ 80,00 / mês</div>
+            <div class="desc">⚡ Máxima performance, casas grandes e Wi‑Fi estável</div>
+            <button class="main plan-select" data-plan="Super Alta Velocidade">Escolher Plano</button>
+          </div>
+
+          <div class="footer">💻 Obrigado por Sua Colaboração — <b>By Jessstrategy Company</b></div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <script>
+    // Keep logic unobtrusive: attach listeners after DOM loaded
+    document.addEventListener('DOMContentLoaded', function () {
+      // Toggle behavior for card contents
+      document.querySelectorAll('button[data-toggle]').forEach(btn => {
+        btn.addEventListener('click', function () {
+          const id = btn.getAttribute('data-toggle');
+          const panel = document.getElementById(id);
+          const expanded = btn.getAttribute('aria-expanded') === 'true';
+          // toggle aria and visibility
+          btn.setAttribute('aria-expanded', String(!expanded));
+          panel.classList.toggle('show');
+          if (!panel.dataset.initiated) {
+            iniciar(id);
+            panel.dataset.initiated = '1';
+          }
+        });
+      });
+
+      // Plan select buttons
+      document.querySelectorAll('.plan-select').forEach(btn => {
+        btn.addEventListener('click', function () {
+          const plan = btn.getAttribute('data-plan');
+          // Use a friendly modal substitute: confirm then simulate action
+          if (confirm('Confirmar seleção do ' + plan + '? Um atendente pode finalizar a ativação.')) {
+            // simulate success toast (simple)
+            alert('Plano selecionado: ' + plan + '\nUm atendente entrará em contato para finalizar a ativação.');
+          }
+        });
+      });
+
+      // Quick actions
+      document.getElementById('refresh-data').addEventListener('click', function () {
+        // re-init cards if already initiated
+        ['ia','diag','wifi','devices','ports'].forEach(id => {
+          const panel = document.getElementById(id);
+          if (panel) {
+            panel.innerHTML = '';
+            delete panel.dataset.initiated;
+            const btn = document.querySelector('button[data-toggle="' + id + '"]');
+            if (btn) btn.setAttribute('aria-expanded','false');
+            panel.classList.remove('show');
+          }
+        });
+        // optionally auto-open diag
+        const diagBtn = document.querySelector('button[data-toggle="diag"]');
+        if (diagBtn) diagBtn.click();
+      });
+
+      document.getElementById('secure-telnet').addEventListener('click', function () {
+        // In a real admin panel this would call an API. Here we show a recommended action.
+        if (confirm('Deseja aplicar ação de segurança para TELNET (apenas recomendação)?')) {
+          alert('Recomendação aplicada: TELNET deve ser desabilitado em Firewall → Serviços. (Ação manual necessária no roteador)');
+        }
+      });
+
+      // Initialize diag by default
+      const defaultBtn = document.querySelector('button[data-toggle="diag"]');
+      if (defaultBtn) defaultBtn.click();
+    });
+
+    // The original iniciar() logic, adapted and improved
+    function iniciar(id) {
+      if (id === 'ia') {
+        const c = document.getElementById('ia');
+        c.innerHTML = '<strong>🤖 IA ATIVADA</strong><br><br>';
+        const erros = [
+          ["Canal Wi‑Fi congestionado", "Wireless → Canal → Automático / escolher canal menos utilizado"],
+          ["Senha fraca", "Wireless → Segurança → usar WPA2/WPA3 com senha forte"],
+          ["TELNET ativo", "Firewall → Serviços → desabilitar TELNET"],
+          ["DNS não otimizado", "WAN → DNS → 1.1.1.1 / 8.8.8.8"]
+        ];
+        erros.forEach((e, i) => {
+          setTimeout(() => {
+            const row = document.createElement('div');
+            row.innerHTML = '⚠ <b>' + e[0] + '</b><br>🛠 ' + e[1] + '<br><br>';
+            c.appendChild(row);
+          }, i * 700);
+        });
+      }
+
+      if (id === 'diag') {
+        const d = document.getElementById('diag');
+        d.innerHTML = ''
+          + '<div class="status-warn">Canal congestionado</div>'
+          + '<div class="status-bad">Senha fraca</div><br>'
+          + '<div class="status-good">✔ Soluções recomendadas</div>'
+          + '<ul><li>Trocar canal / reduzir interferência</li><li>Atualizar senha para WPA2/WPA3</li></ul>';
+      }
+
+      if (id === 'wifi') {
+        const w = document.getElementById('wifi');
+        w.innerHTML = ''
+          + '<div class="status-good">5m → Excelente</div>'
+          + '<div class="status-warn">15m → Bom</div>'
+          + '<div class="status-bad">30m → Fraco</div>';
+      }
+
+      if (id === 'devices') {
+        const dv = document.getElementById('devices');
+        dv.innerHTML = ''
+          + '<div class="device-row">📱 Android-A23 <button class="action" data-mac="AA:BB:CC:DD:EE:11">Bloquear</button></div>'
+          + '<div>📺 SmartTV-LG</div>'
+          + '<div>💻 PC-Windows</div>';
+
+        // wire up block buttons
+        dv.querySelectorAll('button.action[data-mac]').forEach(b => {
+          b.addEventListener('click', function () {
+            const mac = b.getAttribute('data-mac');
+            if (confirm('Bloquear dispositivo com MAC ' + mac + '?')) {
+              alert('Bloqueio via MAC solicitado para ' + mac + '. Ação manual ou API necessária no roteador.');
+            }
+          });
+        });
+      }
+
+      if (id === 'ports') {
+        const p = document.getElementById('ports');
+        p.innerHTML = ''
+          + '80 HTTP → <span class="status-good">OK</span><br>'
+          + '443 HTTPS → <span class="status-good">OK</span><br>'
+          + '23 TELNET → <span class="status-bad">RISCO</span><br>'
+          + '<div style="margin-top:8px;"><small class="muted">Recomendação: feche portas desnecessárias e habilite firewall.</small></div>';
+      }
+    }
+  </script>
+</body>
+</html>
